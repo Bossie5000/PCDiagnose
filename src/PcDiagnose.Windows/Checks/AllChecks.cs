@@ -21,6 +21,11 @@ public static class AllChecks
         new MemoryCheck(),
         new DiskActivityCheck(),
         new PowerPlanCheck(),
+        new UpdatesCheck(),
+        new EventsCheck(),
+        new DriversCheck(),
+        new SecurityCheck(),
+        new ServicesCheck(),
     };
 
     public static CheckRunner CreateRunner() => new(Create(), PerCheckTimeout);
