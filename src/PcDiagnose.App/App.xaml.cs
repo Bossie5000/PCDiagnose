@@ -13,7 +13,9 @@ public partial class App : Application
         var scanAt = Array.IndexOf(e.Args, "--scan");
         if (scanAt >= 0 && scanAt + 1 < e.Args.Length)
         {
-            var code = HeadlessScan.RunAsync(Path.GetFullPath(e.Args[scanAt + 1])).GetAwaiter().GetResult();
+            var outPath = Path.GetFullPath(e.Args[scanAt + 1]);
+            // Run off the UI thread: blocking the dispatcher while awaiting on it deadlocks.
+            var code = Task.Run(() => HeadlessScan.RunAsync(outPath)).GetAwaiter().GetResult();
             Shutdown(code);
             return;
         }

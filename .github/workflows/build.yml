@@ -22,6 +22,7 @@ jobs:
           name: PcDiagnose-exe
           path: out/PcDiagnose.exe
       - name: Smoke scan
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $p = Start-Process -FilePath "$PWD\out\PcDiagnose.exe" -ArgumentList '--scan', "$PWD\scan.json" -Wait -PassThru
