@@ -59,7 +59,7 @@ public sealed class ImportPage : ObservableObject
     public ImportPage(MainViewModel main, ScanResult scan)
     {
         _main = main; _scan = scan;
-        ImportCommand = new RelayCommand(() => Import(Text), _ => !string.IsNullOrWhiteSpace(Text));
+        ImportCommand = new RelayCommand(_ => Import(Text), _ => !string.IsNullOrWhiteSpace(Text));
         UseClipboardCommand = new RelayCommand(() => { if (Shell.TryGetClipboard() is string t) { Text = t; Import(t); } });
         RepairCommand = new RelayCommand(() => { Shell.TrySetClipboard(PromptBuilder.BuildRepair(_scan.ScanId)); RepairCopied = true; Raise(nameof(RepairCopied)); });
         CopyClaudeCommand = new RelayCommand(() => main.CopyPromptAndOpen(scan, "https://claude.ai/new"));
