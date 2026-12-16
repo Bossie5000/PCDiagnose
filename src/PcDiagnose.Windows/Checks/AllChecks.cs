@@ -16,6 +16,11 @@ public static class AllChecks
         new WuCacheCheck(),
         new RecycleBinCheck(),
         new BrowserCacheCheck(),
+        new StartupItemsCheck(),
+        new CpuCheck(),
+        new MemoryCheck(),
+        new DiskActivityCheck(),
+        new PowerPlanCheck(),
     };
 
     public static CheckRunner CreateRunner() => new(Create(), PerCheckTimeout);

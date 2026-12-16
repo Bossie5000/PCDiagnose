@@ -19,13 +19,19 @@ public sealed class CheckRunner(IEnumerable<ICheck> checks, TimeSpan perCheckTim
         var done = 0;
         using var gate = new SemaphoreSlim(MaxParallel);
 
-        await Task.WhenAll(_checks.Select(async (check, i) =>
+        async Task Run(int i)
         {
+            var check = _checks[i];
             await gate.WaitAsync(ct).ConfigureAwait(false);
             try { results[i] = Rules.Rules.Apply(await RunOneAsync(check, ctx, ct).ConfigureAwait(false), _clock.GetUtcNow()); }
             finally { gate.Release(); }
             progress?.Report(new ScanProgress(check.Id, Interlocked.Increment(ref done), _checks.Count));
-        })).ConfigureAwait(false);
+        }
+
+        var indexes = Enumerable.Range(0, _checks.Count).ToList();
+        // Phase 1: live samplers together, nothing else running. Phase 2: everything else.
+        await Task.WhenAll(indexes.Where(i => _checks[i] is ISamplingCheck).Select(Run)).ConfigureAwait(false);
+        await Task.WhenAll(indexes.Where(i => _checks[i] is not ISamplingCheck).Select(Run)).ConfigureAwait(false);
 
         var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.0.0";
         return new ScanResult(ScanResult.SchemaId, ScanId.New(started), started, sw.Elapsed, version, results);

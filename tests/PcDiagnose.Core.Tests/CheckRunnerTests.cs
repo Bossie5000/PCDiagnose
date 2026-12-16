@@ -129,5 +129,30 @@ public class CheckRunnerTests
         Assert.Equal(ScanResult.SchemaId, scan.Schema);
     }
 
+    sealed class Sampler(string id, List<string> log) : ISamplingCheck
+    {
+        public string Id => id;
+        public async Task<JsonObject> CollectAsync(ScanContext ctx, CancellationToken ct)
+        {
+            lock (log) log.Add("start:" + id);
+            await Task.Delay(150, ct);
+            lock (log) log.Add("end:" + id);
+            return new JsonObject { ["avgPercent"] = 1.0, ["top"] = new JsonArray() };
+        }
+    }
+
+    [Fact]
+    public async Task Runner_SamplingChecksFinishBeforeOthersStart()
+    {
+        var log = new List<string>();
+        var other = new FakeCheck(CheckIds.ServicesThirdParty, _ => { lock (log) log.Add("start:other"); return Task.FromResult(new JsonObject { ["services"] = new JsonArray() }); });
+        var runner = new CheckRunner(new ICheck[] { other, new Sampler(CheckIds.PerfCpu, log) }, TimeSpan.FromSeconds(5));
+
+        var scan = await runner.RunAsync(Ctx, null, CancellationToken.None);
+
+        Assert.True(log.IndexOf("end:" + CheckIds.PerfCpu) < log.IndexOf("start:other"), string.Join(",", log));
+        Assert.Equal(new[] { CheckIds.ServicesThirdParty, CheckIds.PerfCpu }, scan.Checks.Select(c => c.CheckId).ToArray());
+    }
+
     sealed class SyncProgress(Action<ScanProgress> a) : IProgress<ScanProgress> { public void Report(ScanProgress v) => a(v); }
 }
