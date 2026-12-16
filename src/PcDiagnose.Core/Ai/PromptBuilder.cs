@@ -32,6 +32,9 @@ public static class PromptBuilder
 
     public const string AnalysisSchema = "pcdiag-analysis/1";
 
+    /// <summary>The example's summary; the parser ignores any object carrying it so the prompt never imports as a reply.</summary>
+    public const string ExampleSummary = "EXAMPLE ONLY - replace with your own summary";
+
     static JsonObject ToJson(CheckResult c)
     {
         var o = new JsonObject
@@ -79,7 +82,7 @@ public static class PromptBuilder
         {
           "schema": "{{AnalysisSchema}}",
           "scanId": "{{scanId}}",
-          "summary": "Two things slow this PC down most: ...",
+          "summary": "{{ExampleSummary}}",
           "findings": [
             {
               "checkId": "startup.items",

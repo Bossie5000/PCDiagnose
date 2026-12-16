@@ -40,9 +40,12 @@ public sealed class UpdatesCheck : ICheck
             int count = searcher.GetTotalHistoryCount();
             if (count == 0) return null;
             DateTime? best = null;
-            foreach (var entry in searcher.QueryHistory(0, Math.Min(count, 50)))
+            foreach (var entry in searcher.QueryHistory(0, Math.Min(count, 200)))
             {
                 if ((int)entry.ResultCode != 2) continue; // 2 = succeeded
+                // Defender definition/platform updates arrive almost daily and would hide a stuck Windows Update.
+                string title = entry.Title ?? "";
+                if (title.Contains("KB2267602") || title.Contains("KB4052623") || title.Contains("KB915597")) continue;
                 DateTime d = entry.Date;
                 if (best is null || d > best) best = d;
             }
@@ -119,8 +122,8 @@ public sealed class DriversCheck : ICheck
     public Task<JsonObject> CollectAsync(ScanContext ctx, CancellationToken ct)
     {
         var devices = new JsonArray();
-        // 22 = disabled on purpose; not a fault.
-        foreach (var d in Wmi.Query(Wmi.Cimv2, "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0 AND ConfigManagerErrorCode <> 22"))
+        // 22 = disabled on purpose, 45 = not plugged in right now; neither is a fault.
+        foreach (var d in Wmi.Query(Wmi.Cimv2, "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0 AND ConfigManagerErrorCode <> 22 AND ConfigManagerErrorCode <> 45"))
         {
             using (d)
                 devices.Add(new JsonObject { ["name"] = Wmi.Str(d, "Name") ?? "Unknown device", ["errorCode"] = Wmi.Int(d, "ConfigManagerErrorCode") });

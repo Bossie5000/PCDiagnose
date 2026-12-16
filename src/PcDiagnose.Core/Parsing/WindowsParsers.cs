@@ -26,7 +26,7 @@ public static class StartupIds
         return result;
     }
 
-    static string Slug(string s)
+    public static string Slug(string s)
     {
         var folded = s.Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder();

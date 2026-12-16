@@ -15,7 +15,7 @@ public static class WindowsUserResolver
     {
         var current = WindowsIdentity.GetCurrent();
         var currentName = ShortName(current.Name);
-        var picked = InteractiveUserSelector.Select(ExplorerOwners(), unchecked((int)WTSGetActiveConsoleSessionId()));
+        var picked = InteractiveUserSelector.Select(ExplorerOwners(), System.Diagnostics.Process.GetCurrentProcess().SessionId, unchecked((int)WTSGetActiveConsoleSessionId()));
 
         string sid, userName, profile;
         if (picked is not null && ProfilePath(picked.Sid) is string p)

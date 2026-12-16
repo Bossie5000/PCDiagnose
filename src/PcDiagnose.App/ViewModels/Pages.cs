@@ -80,7 +80,7 @@ public sealed class ImportPage : ObservableObject
     public ICommand CopyChatGptCommand { get; }
     public ICommand BackCommand { get; }
 
-    public void CheckClipboard() => ClipboardHasReply = Shell.TryGetClipboard()?.Contains(PromptBuilder.AnalysisSchema) == true && string.IsNullOrWhiteSpace(Text);
+    public void CheckClipboard() => ClipboardHasReply = string.IsNullOrWhiteSpace(Text) && ReplyParser.LooksLikeReply(Shell.TryGetClipboard());
 
     void Import(string text)
     {

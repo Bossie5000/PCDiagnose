@@ -32,9 +32,15 @@ public sealed class RelayCommand(Action<object?> execute, Func<object?, bool>? c
 
 public static class Shell
 {
-    /// <summary>Open a web page in the user's normal (non-elevated) browser by handing it to Explorer.</summary>
-    public static void OpenUrl(string url) =>
+    /// <summary>
+    /// Open a web page in the signed-in user's normal, non-elevated browser. Falls back to handing the URL to Explorer,
+    /// which normally passes it to the user's shell.
+    /// </summary>
+    public static void OpenUrl(string url)
+    {
+        if (PcDiagnose.Windows.UnelevatedLauncher.OpenUrl(url)) return;
         Process.Start(new ProcessStartInfo(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), url) { UseShellExecute = false });
+    }
 
     /// <summary>Clipboard access fails if another app holds it open; retry briefly.</summary>
     public static bool TrySetClipboard(string text)

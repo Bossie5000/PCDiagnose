@@ -33,9 +33,21 @@ public static class ReplyParser
 
     static string NormaliseQuotes(string s) => s.Replace('“', '"').Replace('”', '"').Replace('„', '"').Replace('″', '"');
 
-    /// <summary>First balanced {...} block (string-aware) that parses as JSON with our schema id.</summary>
+    /// <summary>True when the text holds a real AI reply (not just our own prompt or its example). Used for the clipboard banner.</summary>
+    public static bool LooksLikeReply(string? text)
+    {
+        if (string.IsNullOrEmpty(text) || !text.Contains(PromptBuilder.AnalysisSchema)) return false;
+        using var doc = FindAnalysis(text) ?? FindAnalysis(NormaliseQuotes(text));
+        return doc is not null;
+    }
+
+    /// <summary>
+    /// The LAST balanced {...} block (string-aware) that parses as JSON with our schema id and isn't the prompt's example.
+    /// Last, because a pasted whole chat has our prompt (with its example) before the AI's answer.
+    /// </summary>
     static JsonDocument? FindAnalysis(string text)
     {
+        JsonDocument? found = null;
         for (int start = text.IndexOf('{'); start >= 0; start = text.IndexOf('{', start + 1))
         {
             var end = MatchingBrace(text, start);
@@ -43,15 +55,20 @@ public static class ReplyParser
             try
             {
                 var doc = JsonDocument.Parse(text.AsMemory(start, end - start + 1), DocOptions);
-                if (doc.RootElement.ValueKind == JsonValueKind.Object
-                    && doc.RootElement.TryGetProperty("schema", out var s) && s.ValueKind == JsonValueKind.String
-                    && s.GetString() == PromptBuilder.AnalysisSchema)
-                    return doc;
-                doc.Dispose();
+                var r = doc.RootElement;
+                if (r.ValueKind == JsonValueKind.Object
+                    && r.TryGetProperty("schema", out var s) && s.ValueKind == JsonValueKind.String && s.GetString() == PromptBuilder.AnalysisSchema
+                    && !(r.TryGetProperty("summary", out var sum) && sum.ValueKind == JsonValueKind.String && sum.GetString() == PromptBuilder.ExampleSummary))
+                {
+                    found?.Dispose();
+                    found = doc;
+                    start = end; // skip blocks nested inside this one
+                }
+                else doc.Dispose();
             }
             catch (JsonException) { }
         }
-        return null;
+        return found;
     }
 
     static int MatchingBrace(string text, int start)

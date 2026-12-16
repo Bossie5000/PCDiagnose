@@ -31,4 +31,5 @@ public static class Thresholds
     public const int UnexpectedShutdownsMedium = 3;
 
     public const double DiskWearHighPercent = 90;
+    public const long DiskReadErrorsMedium = 50; // lifetime count; a few are normal on healthy drives
 }

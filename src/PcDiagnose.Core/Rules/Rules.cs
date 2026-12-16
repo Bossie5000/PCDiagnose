@@ -13,10 +13,10 @@ public static class Rules
         new Rule(CheckIds.DiskSpace, DiskSpace),
         new Rule(CheckIds.DiskType, DiskType),
         new Rule(CheckIds.DiskHealth, DiskHealth),
-        new Rule(CheckIds.CleanupTemp, (d, _) => Size(d, "Temporary files", T.TempMediumBytes, T.TempLowBytes)),
-        new Rule(CheckIds.CleanupWuCache, (d, _) => Size(d, "Windows Update download cache", null, T.WuCacheLowBytes)),
-        new Rule(CheckIds.CleanupRecycleBin, (d, _) => Size(d, "Recycle Bin", null, T.RecycleBinLowBytes)),
-        new Rule(CheckIds.CleanupBrowserCache, (d, _) => Size(d, "Browser caches", null, T.BrowserCacheLowBytes)),
+        new Rule(CheckIds.CleanupTemp, (d, _) => Size(d, s => $"{s} of temporary files", T.TempMediumBytes, T.TempLowBytes)),
+        new Rule(CheckIds.CleanupWuCache, (d, _) => Size(d, s => $"{s} of old Windows Update downloads", null, T.WuCacheLowBytes)),
+        new Rule(CheckIds.CleanupRecycleBin, (d, _) => Size(d, s => $"{s} in the Recycle Bin", null, T.RecycleBinLowBytes)),
+        new Rule(CheckIds.CleanupBrowserCache, (d, _) => Size(d, s => $"{s} of browser cache", null, T.BrowserCacheLowBytes)),
         new Rule(CheckIds.StartupItems, Startup),
         new Rule(CheckIds.PerfCpu, Cpu),
         new Rule(CheckIds.PerfMemory, Memory),
@@ -112,32 +112,40 @@ public static class Rules
             var status = disk["healthStatus"]?.GetValue<string>() ?? "Unknown";
             var wear = OptDouble(disk["wearPercent"]);
             var errs = (long?)OptDouble(disk["readErrorsTotal"]);
-            if (status == "Unhealthy" || wear > T.DiskWearHighPercent || errs > 0)
+            if (status == "Unhealthy" || wear > T.DiskWearHighPercent)
             {
                 sev = Severity.High;
-                notes.Add($"status {status}" + (wear is not null ? $", wear {wear}%" : "") + (errs > 0 ? $", {errs} read errors" : ""));
+                notes.Add($"status {status}" + (wear is not null ? $", wear {wear}%" : ""));
             }
-            else if (status == "Warning")
+            else if (status == "Warning" || errs >= T.DiskReadErrorsMedium)
             {
                 if (sev < Severity.Medium) sev = Severity.Medium;
-                notes.Add("status Warning");
+                notes.Add(status == "Warning" ? "status Warning" : $"{errs} read errors logged");
+            }
+            else if (errs > 0)
+            {
+                if (sev < Severity.Low) sev = Severity.Low;
+                notes.Add(errs == 1 ? "1 read error logged over the drive's life" : $"{errs} read errors logged over the drive's life");
             }
         }
         return sev switch
         {
             Severity.High => (sev, "A drive is showing signs of failure", "Back up your files soon. " + string.Join("; ", notes)),
             Severity.Medium => (sev, "A drive reports a health warning", string.Join("; ", notes)),
+            Severity.Low => (sev, "A drive has logged a few read errors", "A handful over a drive's life is normal; worth keeping an eye on. " + string.Join("; ", notes)),
             _ => (Severity.Ok, "Drives report healthy", ""),
         };
     }
 
-    static (Severity, string, string) Size(JsonObject d, string what, long? medium, long low)
+    static (Severity, string, string) Size(JsonObject d, Func<string, string> phrase, long? medium, long low)
     {
         var bytes = L(d, "totalBytes");
-        var size = FormatBytes(bytes);
-        if (medium is long m && bytes > m) return (Severity.Medium, $"{what} use {size}", "Safe to clean up.");
-        if (bytes > low) return (Severity.Low, $"{what} use {size}", "Safe to clean up.");
-        return (Severity.Ok, $"{what}: {size}", "");
+        var partial = d["partial"]?.GetValue<bool>() == true;
+        var title = phrase((partial ? "at least " : "") + FormatBytes(bytes));
+        var note = partial ? " (still counting when the time limit ran out)" : "";
+        if (medium is long m && bytes > m) return (Severity.Medium, title, "Safe to clean up." + note);
+        if (bytes > low) return (Severity.Low, title, "Safe to clean up." + note);
+        return (Severity.Ok, title, note.TrimStart());
     }
 
     static (Severity, string, string) Startup(JsonObject d, DateTimeOffset _)

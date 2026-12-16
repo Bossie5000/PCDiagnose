@@ -60,6 +60,16 @@ public class RedactorTests
     }
 
     [Fact]
+    public void Redact_Sid() => Assert.Equal("GoogleUpdateTaskUser<sid>Core", R().Redact("GoogleUpdateTaskUserS-1-5-21-3623811015-3361044348-30300820-1013Core"));
+
+    [Fact]
+    public void Redact_SluggedUsernameInIds()
+    {
+        var text = R(user: "John.Smith").Redact("startup-user-john-smith-s-notes and John.Smith");
+        Assert.DoesNotContain("john", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Redact_ComputerNameInEventText() => Assert.Equal("Crash on <pc> today", R().Redact("Crash on bossie-pc today"));
 
     [Fact]

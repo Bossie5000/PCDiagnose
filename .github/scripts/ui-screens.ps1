@@ -34,6 +34,12 @@ try {
   Win | Out-Null; (Win).SetFocus(); Shot '1-home'
   Click 'Scan my PC'; Start-Sleep 2; Shot '2-scanning'
   WaitFor 'Skip AI and review' 120 | Out-Null; Shot '3-results'
+  # Copy the prompt: the app must NOT treat its own prompt as a reply (no clipboard banner), and the browser should open.
+  Click 'Copy for Claude'; Start-Sleep 4; Shot '3b-after-copy'
+  if ((Win).FindFirst($Scope::Descendants, (Cond $AE::NameProperty 'An AI reply is on your clipboard.'))) { throw 'prompt was mistaken for an AI reply' }
+  $browsers = Get-Process msedge, chrome -ErrorAction SilentlyContinue
+  "browser processes after copy: $($browsers.Count)"
+  Click 'Back to results'
   Click 'Skip AI and review'; Shot '4-review-builtin'
 
   # Paste a sample AI reply for this scan.

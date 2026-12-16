@@ -11,17 +11,24 @@ public abstract class SizeCheck : ICheck
     /// <summary>Friendly location names (no paths, they'd leak usernames) with the folders they cover.</summary>
     protected abstract IEnumerable<(string Name, IReadOnlyList<string> Roots)> Locations(ScanContext ctx);
 
+    /// <summary>Stay under the runner's 20 s timeout: report a partial total rather than nothing.</summary>
+    static readonly TimeSpan Budget = TimeSpan.FromSeconds(15);
+
     public Task<JsonObject> CollectAsync(ScanContext ctx, CancellationToken ct)
     {
         long total = 0;
+        var partial = false;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         var locations = new JsonArray();
         foreach (var (name, roots) in Locations(ctx))
         {
-            var bytes = FolderSize.Sum(roots, ct);
+            var left = Budget - sw.Elapsed;
+            var (bytes, complete) = FolderSize.SumWithin(roots, left > TimeSpan.Zero ? left : TimeSpan.Zero, ct);
+            partial |= !complete;
             total += bytes;
-            locations.Add(new JsonObject { ["name"] = name, ["bytes"] = bytes });
+            locations.Add(new JsonObject { ["name"] = name, ["bytes"] = bytes, ["partial"] = !complete });
         }
-        return Task.FromResult(new JsonObject { ["totalBytes"] = total, ["locations"] = locations });
+        return Task.FromResult(new JsonObject { ["totalBytes"] = total, ["partial"] = partial, ["locations"] = locations });
     }
 
     protected static string WindowsDir => Environment.GetFolderPath(Environment.SpecialFolder.Windows);

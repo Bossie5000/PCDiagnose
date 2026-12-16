@@ -40,9 +40,19 @@ public class RulesTests
     [Fact] public void Temp_6GB_IsMedium() => Assert.Equal(Severity.Medium, Eval(CheckIds.CleanupTemp, Size(6 * GB)).Severity);
     [Fact] public void Temp_2GB_IsLow() => Assert.Equal(Severity.Low, Eval(CheckIds.CleanupTemp, Size(2 * GB)).Severity);
     [Fact] public void Temp_500MB_IsOk() => Assert.Equal(Severity.Ok, Eval(CheckIds.CleanupTemp, Size(500 * MB)).Severity);
+    [Fact]
+    public void Temp_PartialOverThreshold_SaysAtLeast()
+    {
+        var d = Size(6 * GB); d["partial"] = true;
+        var r = Eval(CheckIds.CleanupTemp, d);
+        Assert.Equal(Severity.Medium, r.Severity);
+        Assert.Contains("at least", r.Title);
+    }
     [Fact] public void WuCache_4GB_IsLow() => Assert.Equal(Severity.Low, Eval(CheckIds.CleanupWuCache, Size(4 * GB)).Severity);
     [Fact] public void WuCache_2GB_IsOk() => Assert.Equal(Severity.Ok, Eval(CheckIds.CleanupWuCache, Size(2 * GB)).Severity);
     [Fact] public void RecycleBin_6GB_IsLow() => Assert.Equal(Severity.Low, Eval(CheckIds.CleanupRecycleBin, Size(6 * GB)).Severity);
+    [Fact] public void RecycleBin_TitleReadsNaturally() => Assert.Equal("6 GB in the Recycle Bin", Eval(CheckIds.CleanupRecycleBin, Size(6 * GB)).Title);
+    [Fact] public void Temp_TitleReadsNaturally() => Assert.Equal("6 GB of temporary files", Eval(CheckIds.CleanupTemp, Size(6 * GB)).Title);
     [Fact] public void BrowserCache_3GB_IsLow() => Assert.Equal(Severity.Low, Eval(CheckIds.CleanupBrowserCache, Size(3 * GB)).Severity);
 
     static JsonObject Startup(int nonMsEnabled, int nonMsDisabled, int msEnabled)
@@ -132,7 +142,9 @@ public class RulesTests
     }
     [Fact] public void DiskHealth_Wear91_IsHigh() => Assert.Equal(Severity.High, Eval(CheckIds.DiskHealth, Health("Healthy", wear: 91)).Severity);
     [Fact] public void DiskHealth_Unhealthy_IsHigh() => Assert.Equal(Severity.High, Eval(CheckIds.DiskHealth, Health("Unhealthy")).Severity);
-    [Fact] public void DiskHealth_ReadErrors_IsHigh() => Assert.Equal(Severity.High, Eval(CheckIds.DiskHealth, Health("Healthy", readErrors: 3)).Severity);
+    // From a real user scan: healthy SSD, 0% wear, 1 lifetime read error in 12,332 h — not a failing drive.
+    [Fact] public void DiskHealth_OneLifetimeReadError_IsLowNotAlarm() => Assert.Equal(Severity.Low, Eval(CheckIds.DiskHealth, Health("Healthy", wear: 0, readErrors: 1)).Severity);
+    [Fact] public void DiskHealth_ManyReadErrors_IsMedium() => Assert.Equal(Severity.Medium, Eval(CheckIds.DiskHealth, Health("Healthy", readErrors: 50)).Severity);
     [Fact] public void DiskHealth_Warning_IsMedium() => Assert.Equal(Severity.Medium, Eval(CheckIds.DiskHealth, Health("Warning")).Severity);
     [Fact] public void DiskHealth_HealthyNoCounters_IsOk() => Assert.Equal(Severity.Ok, Eval(CheckIds.DiskHealth, Health("Healthy")).Severity);
 

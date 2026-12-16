@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using PcDiagnose.Core.Users;
+using Parsing = PcDiagnose.Core.Parsing;
 
 namespace PcDiagnose.Core.Ai;
 
@@ -19,8 +20,16 @@ public sealed class Redactor
         // Any profile folder in a path, whoever it belongs to.
         _rules.Add((new Regex(@"(?i)(\\Users\\)(?!(?:" + string.Join("|", KeepProfiles.Select(Regex.Escape)) + @")(?:\\|$))[^\\/""\r\n]+", RegexOptions.Compiled), "$1<user>"));
 
+        // Account SIDs identify the machine and user as surely as a serial number.
+        _rules.Add((new Regex(@"S-1-5-21(?:-\d+){3,4}", RegexOptions.Compiled), "<sid>"));
+
         foreach (var name in new[] { user.UserName, user.ElevatedUserName }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+        {
             AddWord(name, "<user>", minLength: 3);
+            // Startup ids embed names in slug form ("john.smith" → "john-smith").
+            var slug = Parsing.StartupIds.Slug(name);
+            if (!slug.Equals(name, StringComparison.OrdinalIgnoreCase)) AddWord(slug, "<user>", minLength: 3);
+        }
 
         // MAC before IPv6: a colon-separated MAC also looks like IPv6.
         _rules.Add((new Regex(@"(?i)(?<![0-9a-f:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f:-])", RegexOptions.Compiled), "<mac>"));

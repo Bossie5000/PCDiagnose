@@ -63,6 +63,26 @@ public class ReplyParserTests
         Assert.Contains("whole", o.FriendlyMessage);
     }
 
+    [Fact]
+    public void Parse_PromptItself_IsInvalid()
+        => Assert.IsType<ParseOutcome.Invalid>(ReplyParser.Parse(PromptBuilder.Build(TestScans.Typical(), new Redactor(TestScans.User), "English"), TestScans.Typical()));
+
+    [Fact]
+    public void Parse_RepairPrompt_IsInvalid()
+        => Assert.IsType<ParseOutcome.Invalid>(ReplyParser.Parse(PromptBuilder.BuildRepair(ScanId), TestScans.Typical()));
+
+    [Fact]
+    public void Parse_WholeChatPromptThenReply_ReturnsReply()
+    {
+        var chat = PromptBuilder.Build(TestScans.Typical(), new Redactor(TestScans.User), "English") + "\n\nClaude:\n```json\n" + Reply() + "\n```";
+        Assert.Equal("Clean up temp files and trim startup.", Ok(chat).Summary);
+    }
+
+    [Fact] public void LooksLikeReply_Prompt_IsFalse()
+        => Assert.False(ReplyParser.LooksLikeReply(PromptBuilder.Build(TestScans.Typical(), new Redactor(TestScans.User), "English")));
+    [Fact] public void LooksLikeReply_Reply_IsTrue() => Assert.True(ReplyParser.LooksLikeReply("Here you go:\n" + Reply()));
+    [Fact] public void LooksLikeReply_Other_IsFalse() => Assert.False(ReplyParser.LooksLikeReply("hello"));
+
     [Fact] public void Parse_EmptyString_IsInvalid() => Assert.IsType<ParseOutcome.Invalid>(ReplyParser.Parse("   ", TestScans.Typical()));
     [Fact] public void Parse_OtherJson_IsInvalid() => Assert.IsType<ParseOutcome.Invalid>(ReplyParser.Parse("""{"hello": "world"}""", TestScans.Typical()));
 

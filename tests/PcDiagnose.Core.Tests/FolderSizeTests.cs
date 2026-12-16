@@ -40,6 +40,23 @@ public class FolderSizeTests : IDisposable
     }
 
     [Fact]
+    public void FolderSize_BudgetExceeded_ReturnsPartial()
+    {
+        File("a.tmp", 10);
+        File("b.tmp", 10);
+        var (bytes, complete) = FolderSize.SumWithin(new[] { _root }, TimeSpan.Zero, CancellationToken.None);
+        Assert.False(complete);
+        Assert.InRange(bytes, 0L, 20L);
+    }
+
+    [Fact]
+    public void FolderSize_WithinBudget_IsComplete()
+    {
+        File("a.tmp", 10);
+        Assert.Equal((10L, true), FolderSize.SumWithin(new[] { _root }, TimeSpan.FromSeconds(30), CancellationToken.None));
+    }
+
+    [Fact]
     public void FolderSize_HonoursCancellation()
     {
         File("a.tmp", 10);
