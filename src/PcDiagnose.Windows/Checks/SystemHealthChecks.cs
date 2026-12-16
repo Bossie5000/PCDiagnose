@@ -136,13 +136,29 @@ public sealed class SecurityCheck : ICheck
     public Task<JsonObject> CollectAsync(ScanContext ctx, CancellationToken ct)
     {
         var products = new JsonArray();
-        foreach (var p in Wmi.Query(Wmi.SecurityCenter, "SELECT displayName, productState FROM AntiVirusProduct"))
+        try
         {
-            using (p)
+            foreach (var p in Wmi.Query(Wmi.SecurityCenter, "SELECT displayName, productState FROM AntiVirusProduct"))
             {
-                var state = Wmi.Long(p, "productState") ?? 0;
-                products.Add(new JsonObject { ["name"] = Wmi.Str(p, "displayName"), ["realtimeOn"] = AvState.RealtimeOn(state) });
+                using (p)
+                {
+                    var state = Wmi.Long(p, "productState") ?? 0;
+                    products.Add(new JsonObject { ["name"] = Wmi.Str(p, "displayName"), ["realtimeOn"] = AvState.RealtimeOn(state) });
+                }
             }
+        }
+        catch (System.Management.ManagementException) { }
+
+        // Security Center can be empty or missing (Windows Server, broken WMI). Ask Defender directly before reporting "none".
+        if (products.Count == 0)
+        {
+            try
+            {
+                foreach (var d in Wmi.Query(@"root\Microsoft\Windows\Defender", "SELECT RealTimeProtectionEnabled FROM MSFT_MpComputerStatus"))
+                    using (d)
+                        products.Add(new JsonObject { ["name"] = "Microsoft Defender Antivirus", ["realtimeOn"] = d["RealTimeProtectionEnabled"] is true });
+            }
+            catch (System.Management.ManagementException) { }
         }
         return Task.FromResult(new JsonObject { ["products"] = products });
     }
