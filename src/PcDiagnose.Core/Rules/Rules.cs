@@ -77,7 +77,7 @@ public static class Rules
         var days = (int)(hours / 24);
         return hours > T.UptimeLowHours
             ? (Severity.Low, $"PC hasn't been restarted in {days} days", "A restart clears out memory leaks and finishes pending updates.")
-            : (Severity.Ok, "Recently restarted", $"Up for {days} day(s).");
+            : (Severity.Ok, "Recently restarted", days switch { 0 => "Up for less than a day.", 1 => "Up for 1 day.", _ => $"Up for {days} days." });
     }
 
     static (Severity, string, string) DiskSpace(JsonObject d, DateTimeOffset _)
@@ -215,7 +215,7 @@ public static class Rules
     {
         var n = A(d, "devices").Count;
         return n > 0
-            ? (Severity.Medium, $"{n} device(s) have driver problems", "See Device Manager for devices with a warning icon.")
+            ? (Severity.Medium, n == 1 ? "1 device has a driver problem" : $"{n} devices have driver problems", "See Device Manager for devices with a warning icon.")
             : (Severity.Ok, "No driver problems found", "");
     }
 

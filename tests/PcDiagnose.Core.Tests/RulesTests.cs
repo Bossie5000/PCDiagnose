@@ -107,6 +107,11 @@ public class RulesTests
     [Fact] public void Av_OneRealtimeOneOff_IsOk() => Assert.Equal(Severity.Ok, Eval(CheckIds.SecurityAv, Av(true, false)).Severity);
 
     [Fact] public void Uptime_8Days_IsLow() => Assert.Equal(Severity.Low, Eval(CheckIds.SystemInfo, new JsonObject { ["uptimeHours"] = 8 * 24.0 }).Severity);
+    [Fact] public void Uptime_UnderADay_ReadsNaturally() => Assert.Equal("Up for less than a day.", Eval(CheckIds.SystemInfo, new JsonObject { ["uptimeHours"] = 5.0 }).Detail);
+    [Fact] public void Drivers_OneProblem_SingularWording() => Assert.Equal("1 device has a driver problem", Eval(CheckIds.DriversProblems, new JsonObject
+    {
+        ["devices"] = new JsonArray(new JsonObject { ["name"] = "X", ["errorCode"] = 28 }),
+    }).Title);
     [Fact] public void Uptime_2Days_IsOk() => Assert.Equal(Severity.Ok, Eval(CheckIds.SystemInfo, new JsonObject { ["uptimeHours"] = 48.0 }).Severity);
 
     [Fact] public void DiskType_SystemOnHdd_IsMedium() => Assert.Equal(Severity.Medium, Eval(CheckIds.DiskType, new JsonObject
