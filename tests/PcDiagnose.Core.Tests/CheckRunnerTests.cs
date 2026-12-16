@@ -30,7 +30,7 @@ public class CheckRunnerTests
         var scan = await runner.RunAsync(Ctx, null, CancellationToken.None);
 
         Assert.Equal(2, scan.Checks.Count);
-        var bad = Assert.Single(scan.Checks.Where(c => c.CheckId == CheckIds.DiskType));
+        var bad = Assert.Single(scan.Checks, c => c.CheckId == CheckIds.DiskType);
         Assert.Equal(Severity.Unavailable, bad.Severity);
         Assert.Contains("WMI class missing", bad.UnavailableReason);
         Assert.Equal(Severity.Ok, scan.Checks.Single(c => c.CheckId == CheckIds.DriversProblems).Severity);
