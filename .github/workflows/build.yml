@@ -36,3 +36,14 @@ jobs:
         with:
           name: smoke-scan
           path: scan.json*
+      - name: UI screenshots
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 6
+        shell: powershell
+        run: .github/scripts/ui-screens.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screens
+          path: shots/
