@@ -8,6 +8,14 @@ public static class AllChecks
 
     public static IReadOnlyList<ICheck> Create() => new ICheck[]
     {
+        new SystemInfoCheck(),
+        new DiskSpaceCheck(),
+        new DiskTypeCheck(),
+        new DiskHealthCheck(),
+        new TempCheck(),
+        new WuCacheCheck(),
+        new RecycleBinCheck(),
+        new BrowserCacheCheck(),
     };
 
     public static CheckRunner CreateRunner() => new(Create(), PerCheckTimeout);
