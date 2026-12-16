@@ -21,3 +21,17 @@ jobs:
         with:
           name: PcDiagnose-exe
           path: out/PcDiagnose.exe
+      - name: Smoke scan
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD\out\PcDiagnose.exe" -ArgumentList '--scan', "$PWD\scan.json" -Wait -PassThru
+          if (Test-Path scan.json.error.txt) { Get-Content scan.json.error.txt }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path scan.json)) { throw "smoke scan failed (exit $($p.ExitCode))" }
+          $scan = Get-Content scan.json -Raw | ConvertFrom-Json
+          if ($scan.schema -ne 'pcdiag-scan/1') { throw "bad schema" }
+          $scan.checks | ForEach-Object { "{0,-22} {1,-12} {2} {3}" -f $_.checkId, $_.severity, $_.title, $_.unavailableReason }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-scan
+          path: scan.json*
