@@ -1,7 +1,7 @@
 using System.IO;
-using System.Security.Principal;
 using System.Windows;
-using System.Windows.Controls;
+using PcDiagnose.App.ViewModels;
+using PcDiagnose.Windows;
 
 namespace PcDiagnose.App;
 
@@ -19,20 +19,14 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
-        var isAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-        var window = new Window
+
+        DispatcherUnhandledException += (_, args) =>
         {
-            Title = "PC Diagnose",
-            Width = 480,
-            Height = 200,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Content = new TextBlock
-            {
-                Text = $"Hello — running as admin: {isAdmin}",
-                Margin = new Thickness(24),
-                FontSize = 16,
-            },
+            MessageBox.Show("Something went wrong: " + args.Exception.Message, "PC Diagnose", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
         };
+
+        var window = new MainWindow(new MainViewModel(WindowsUserResolver.Resolve()));
         MainWindow = window;
         window.Show();
     }
