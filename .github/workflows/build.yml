@@ -1,0 +1,23 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test PcDiagnose.sln -c Release --logger "console;verbosity=normal"
+      - name: Publish exe
+        run: dotnet publish src/PcDiagnose.App/PcDiagnose.App.csproj -c Release -o out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PcDiagnose-exe
+          path: out/PcDiagnose.exe
